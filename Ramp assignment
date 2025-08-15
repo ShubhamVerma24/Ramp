@@ -1,0 +1,78 @@
+//Ramp assignment
+import React, { useEffect, useMemo, useRef, useState } from "react";
+
+export default function App() {
+  // Replace with the URL you discovered from Step 2
+  const FLAG_URL = useMemo(
+    () => "https://wgg522pwivhvi5gqsn675gth3q0otdja.lambda-url.us-east-1.on.aws/626f6e",
+    []
+  );
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [flag, setFlag] = useState("");
+
+  // Typewriter state
+  const [typed, setTyped] = useState<string[]>([]);
+  const startedTypingRef = useRef(false); // ensure animation runs once
+
+  // Fetch the flag on mount using the browser Fetch API
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const res = await fetch(FLAG_URL, { method: "GET" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        if (!cancelled) {
+          setFlag(text.trim());
+          setLoading(false);
+        }
+      } catch (e: any) {
+        if (!cancelled) {
+          setError(e?.message || "Failed to load flag");
+          setLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [FLAG_URL]);
+
+  // Start typewriter AFTER the flag is loaded, only once
+  useEffect(() => {
+    if (loading || error || !flag || startedTypingRef.current) return;
+    startedTypingRef.current = true;
+
+    const chars = [...flag];
+    let i = 0;
+
+    const id = setInterval(() => {
+      i += 1;
+      setTyped(chars.slice(0, i));
+      if (i >= chars.length) {
+        clearInterval(id);
+      }
+    }, 500); // 500ms per character
+
+    return () => clearInterval(id);
+  }, [loading, error, flag]);
+
+  if (loading) return <div>Loading...</div>;
+  if (error) return <div>Failed to load flag: {error}</div>;
+
+  return (
+    <main className="p-6">
+      <h1 className="text-xl mb-4">Ramp CTF — Flag</h1>
+      {/* Render each character as a list item */}
+      <ul>
+        {typed.map((ch, idx) => (
+          <li key={idx}>{ch}</li>
+        ))}
+      </ul>
+    </main>
+  );
+}
